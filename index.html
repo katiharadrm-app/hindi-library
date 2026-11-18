@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>कटिहार मंडल हिन्दी पुस्तकालय</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi:ital@0;1&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    // Apply saved theme before paint to avoid flash
+    (function () {
+      try {
+        var t = localStorage.getItem('kmhp-theme') || 'light'
+        document.documentElement.setAttribute('data-theme', t)
+      } catch (e) {}
+    })()
+    tailwind.config = {
+      darkMode: ['class', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+            serif: ['Noto Serif Devanagari', 'serif'],
+            display: ['Tiro Devanagari Hindi', 'serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <link href="/static/style.css" rel="stylesheet" />
+</head>
+<body class="font-sans antialiased">
+  <div id="app"></div>
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+  <div id="modal-root"></div>
+  <script src="/static/icons.js"></script>
+  <script src="/static/app.js"></script>
+  <script src="/static/public.js"></script>
+  <script src="/static/auth.js"></script>
+  <script src="/static/dashboard.js"></script>
+  <script src="/static/panels.js"></script>
+  <script src="/static/panels2.js"></script>
+  <script src="/static/panels3.js"></script>
+</body>
+</html>

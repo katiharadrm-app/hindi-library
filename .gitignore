@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+dist/
+hostinger_public_html/
+*.zip
+*.db
+live-d1-export.sql

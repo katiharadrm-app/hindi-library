@@ -1,0 +1,8 @@
+name = "hindi-library"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-07-03"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hindi-library-db"
+database_id = "471d78f6-6514-4a81-aa38-39d0cf72b422"
