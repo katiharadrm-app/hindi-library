@@ -325,10 +325,46 @@ app.post('/api/books/merge-categories', requirePerm('books.serial'), (req, res) 
   res.json({ success: true, updated: booksToUpdate.length });
 });
 
+function mapBookImages(book) {
+  if (!book) return book;
+  return {
+    ...book,
+    cover_image: book.cover_image ? `/api/books/${book.id}/image/cover` : null,
+    back_image: book.back_image ? `/api/books/${book.id}/image/back` : null,
+    preface_image: book.preface_image ? `/api/books/${book.id}/image/preface` : null
+  };
+}
+
+function sendJsonCompressed(req, res, payload) {
+  const jsonStr = JSON.stringify(payload);
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (jsonStr.length > 4096 && acceptEncoding.includes('gzip')) {
+    zlib.gzip(Buffer.from(jsonStr, 'utf8'), (err, compressed) => {
+      if (err) {
+        res.type('application/json').send(jsonStr);
+        return;
+      }
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.type('application/json').send(compressed);
+    });
+  } else {
+    res.type('application/json').send(jsonStr);
+  }
+}
+
 app.get('/api/books', (req, res) => {
   const { q, category, library_id } = req.query;
   let sql = `
-    SELECT b.*, l.name as library_name, l.code as library_code
+    SELECT
+      b.id, b.title, b.author, b.isbn, b.category, b.description, b.cover_gradient,
+      b.total_copies, b.available_copies, b.published_year, b.publisher, b.pages,
+      b.language, b.rating, b.created_at, b.created_by, b.search_roman,
+      b.library_id, b.serial_number,
+      CASE WHEN b.cover_image IS NOT NULL AND b.cover_image != '' THEN ('/api/books/' || b.id || '/image/cover') ELSE NULL END as cover_image,
+      CASE WHEN b.back_image IS NOT NULL AND b.back_image != '' THEN ('/api/books/' || b.id || '/image/back') ELSE NULL END as back_image,
+      CASE WHEN b.preface_image IS NOT NULL AND b.preface_image != '' THEN ('/api/books/' || b.id || '/image/preface') ELSE NULL END as preface_image,
+      l.name as library_name, l.code as library_code
     FROM books b
     LEFT JOIN libraries l ON b.library_id = l.id
     WHERE 1=1
@@ -356,7 +392,34 @@ app.get('/api/books', (req, res) => {
   }
   sql += ` ORDER BY b.id DESC`;
   const books = db.prepare(sql).all(...params);
-  res.json({ books });
+  sendJsonCompressed(req, res, { books });
+});
+
+app.get('/api/books/:id/image/:type', (req, res) => {
+  const colMap = {
+    cover: 'cover_image',
+    back: 'back_image',
+    preface: 'preface_image'
+  };
+  const col = colMap[req.params.type];
+  if (!col) return res.status(404).end();
+
+  const row = db.prepare(`SELECT ${col} as img FROM books WHERE id = ?`).get(req.params.id);
+  if (!row || !row.img) return res.status(404).end();
+
+  const img = String(row.img);
+  const dataUriMatch = img.match(/^data:([^;]+);base64,([\s\S]+)$/);
+  if (dataUriMatch) {
+    const mime = dataUriMatch[1];
+    const buf = Buffer.from(dataUriMatch[2], 'base64');
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(buf);
+  }
+  if (/^https?:\/\//i.test(img)) {
+    return res.redirect(302, img);
+  }
+  return res.status(404).end();
 });
 
 app.get('/api/books/cover-search', requirePerm('books.manage'), async (req, res) => {
@@ -447,7 +510,7 @@ app.get('/api/books/:id', (req, res) => {
     WHERE b.id = ?
   `).get(req.params.id);
   if (!book) return res.status(404).json({ error: 'पुस्तक नहीं मिली' });
-  res.json({ book });
+  res.json({ book: mapBookImages(book) });
 });
 
 app.get('/api/libraries', (req, res) => {
@@ -816,15 +879,17 @@ app.put('/api/books/:id/images', requirePerm('books.manage'), (req, res) => {
   const { cover_image, back_image, preface_image } = req.body || {};
   const updates = [];
   const params = [];
-  if (cover_image !== undefined) { updates.push('cover_image = ?'); params.push(cover_image || null); }
-  if (back_image !== undefined) { updates.push('back_image = ?'); params.push(back_image || null); }
-  if (preface_image !== undefined) { updates.push('preface_image = ?'); params.push(preface_image || null); }
+  const isProxyUrl = (v) => typeof v === 'string' && v.startsWith('/api/books/');
+  if (cover_image !== undefined && !isProxyUrl(cover_image)) { updates.push('cover_image = ?'); params.push(cover_image || null); }
+  if (back_image !== undefined && !isProxyUrl(back_image)) { updates.push('back_image = ?'); params.push(back_image || null); }
+  if (preface_image !== undefined && !isProxyUrl(preface_image)) { updates.push('preface_image = ?'); params.push(preface_image || null); }
   if (updates.length) {
     params.push(req.params.id);
     db.prepare(`UPDATE books SET ${updates.join(', ')} WHERE id = ?`).run(...params);
     logAction(req.user.id, req.user.full_name, 'book.images', 'book', req.params.id, 'पुस्तक चित्र अद्यतन', req.ip);
   }
-  res.json({ book: db.prepare(`SELECT * FROM books WHERE id = ?`).get(req.params.id) });
+  const updated = db.prepare(`SELECT * FROM books WHERE id = ?`).get(req.params.id);
+  res.json({ book: mapBookImages(updated) });
 });
 
 app.delete('/api/books/:id', (req, res) => {
