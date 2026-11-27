@@ -47,6 +47,15 @@ window.fillDemo = (email, pass) => {
 function renderLogin() {
   State.route = 'login'
   document.getElementById('app').innerHTML = authShell(`
+    <div class="moved-notice-wrap">
+      <div class="moved-notice-inner">
+        <p class="moved-notice-text">
+          The Website is moved to a new link
+          <a href="https://railway-katihar-hindi-library.com/" target="_blank" rel="noopener noreferrer" class="moved-notice-link">https://railway-katihar-hindi-library.com/</a>
+          . Please login on the new website
+        </p>
+      </div>
+    </div>
     <h1 class="font-display text-3xl font-semibold mb-1 text-main">पुनः स्वागत है</h1>
     <p class="text-soft mb-6">अपने खाते में प्रवेश करें।</p>
     <form id="login-form" class="space-y-4">
