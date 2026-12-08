@@ -86,15 +86,24 @@ async function renderPublic() {
       <div id="pub-books-section">
         <div class="card p-4 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div id="public-categories" class="flex flex-wrap gap-2"></div>
-          <div class="relative min-w-[180px] shrink-0"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('sort', 17)}</span>
-            <select id="public-sort" class="input pl-11 text-sm">
-              <option value="latest">क्रम: नवीनतम पहले</option>
-              <option value="title_asc">क्रम: शीर्षक (अ - ज्ञ)</option>
-              <option value="title_desc">क्रम: शीर्षक (ज्ञ - अ)</option>
-              <option value="author_asc">क्रम: लेखक (अ - ज्ञ)</option>
-              <option value="pub_asc">क्रम: प्रकाशक (अ - ज्ञ)</option>
-              <option value="serial_asc">क्रम: क्रमांक अनुसार</option>
-            </select>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <div class="relative min-w-[190px]"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('image', 17)}</span>
+              <select id="public-cover" class="input pl-11 text-sm" title="मुख्य आवरण फ़िल्टर (Front Cover)">
+                <option value="all">मुख्य आवरण: सभी</option>
+                <option value="yes">मुख्य आवरण उपलब्ध</option>
+                <option value="no">मुख्य आवरण नहीं</option>
+              </select>
+            </div>
+            <div class="relative min-w-[180px]"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('sort', 17)}</span>
+              <select id="public-sort" class="input pl-11 text-sm">
+                <option value="latest">क्रम: नवीनतम पहले</option>
+                <option value="title_asc">क्रम: शीर्षक (अ - ज्ञ)</option>
+                <option value="title_desc">क्रम: शीर्षक (ज्ञ - अ)</option>
+                <option value="author_asc">क्रम: लेखक (अ - ज्ञ)</option>
+                <option value="pub_asc">क्रम: प्रकाशक (अ - ज्ञ)</option>
+                <option value="serial_asc">क्रम: क्रमांक अनुसार</option>
+              </select>
+            </div>
           </div>
         </div>
         <div id="public-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
@@ -200,12 +209,20 @@ async function renderPublic() {
   async function loadBooks() {
     const q = document.getElementById('public-search').value.trim()
     const sortBy = document.getElementById('public-sort').value
+    const coverEl = document.getElementById('public-cover')
+    const hasCover = coverEl ? coverEl.value : 'all'
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (currentCategory !== 'all') params.set('category', currentCategory)
+    if (hasCover && hasCover !== 'all') params.set('has_cover', hasCover)
     const { books } = await api('/api/books?' + params.toString())
+    const filteredBooks = hasCover === 'yes'
+      ? books.filter((b) => Boolean(b.cover_image && String(b.cover_image).trim()))
+      : hasCover === 'no'
+        ? books.filter((b) => !(b.cover_image && String(b.cover_image).trim()))
+        : books
     
-    const sortedBooks = sortBooksList(books, sortBy)
+    const sortedBooks = sortBooksList(filteredBooks, sortBy)
     const pageBooks = sortedBooks.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
     const grid = document.getElementById('public-grid')
@@ -244,6 +261,7 @@ async function renderPublic() {
       else loadPublicWritings()
     }, 300)
   })
+  document.getElementById('public-cover').addEventListener('change', () => { currentPage = 1; loadBooks() })
   document.getElementById('public-sort').addEventListener('change', () => { currentPage = 1; loadBooks() })
   loadCategories(); loadBooks(); loadPublicWritings()
 }
