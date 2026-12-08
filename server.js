@@ -354,7 +354,7 @@ function sendJsonCompressed(req, res, payload) {
 }
 
 app.get('/api/books', (req, res) => {
-  const { q, category, library_id } = req.query;
+  const { q, category, library_id, has_cover } = req.query;
   let sql = `
     SELECT
       b.id, b.title, b.author, b.isbn, b.category, b.description, b.cover_gradient,
@@ -377,6 +377,11 @@ app.get('/api/books', (req, res) => {
   if (library_id && library_id !== 'all') {
     sql += ` AND b.library_id = ?`;
     params.push(library_id);
+  }
+  if (has_cover === 'yes') {
+    sql += ` AND b.cover_image IS NOT NULL AND TRIM(b.cover_image) != ''`;
+  } else if (has_cover === 'no') {
+    sql += ` AND (b.cover_image IS NULL OR TRIM(b.cover_image) = '')`;
   }
   if (q && String(q).trim() !== '') {
     const tokens = String(q).trim().split(/\s+/).slice(0, 5);

@@ -185,6 +185,7 @@ export async function onRequest(context) {
       const q = url.searchParams.get('q');
       const category = url.searchParams.get('category');
       const library_id = url.searchParams.get('library_id');
+      const has_cover = url.searchParams.get('has_cover');
       let sql = `
         SELECT b.*, l.name as library_name, l.code as library_code
         FROM books b
@@ -199,6 +200,11 @@ export async function onRequest(context) {
       if (library_id && library_id !== 'all') {
         sql += ` AND b.library_id = ?`;
         params.push(library_id);
+      }
+      if (has_cover === 'yes') {
+        sql += ` AND b.cover_image IS NOT NULL AND TRIM(b.cover_image) != ''`;
+      } else if (has_cover === 'no') {
+        sql += ` AND (b.cover_image IS NULL OR TRIM(b.cover_image) = '')`;
       }
       if (q && q.trim() !== '') {
         const tokens = q.trim().split(/\s+/).slice(0, 5);

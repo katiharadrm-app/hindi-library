@@ -41,6 +41,13 @@ PANELS.managebooks = async (el) => {
       <div class="relative flex-1 min-w-[200px] max-w-sm"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute">${icon('search', 18)}</span><input id="mb-search" class="input pl-11" placeholder="खोजें (शीर्षक, लेखक, प्रकाशक, क्रम सं.)..."/></div>
       <div class="relative min-w-[180px]"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('filter', 17)}</span><select id="mb-library" class="input pl-11">${libFilterOpts}</select></div>
       ${can('books.serial') ? `<div class="relative min-w-[180px]"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('folder', 17)}</span><select id="mb-category" class="input pl-11">${catFilterOpts}</select></div>` : ''}
+      <div class="relative min-w-[190px]"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('image', 17)}</span>
+        <select id="mb-cover" class="input pl-11" title="मुख्य आवरण फ़िल्टर (Front Cover)">
+          <option value="all">मुख्य आवरण: सभी</option>
+          <option value="yes">मुख्य आवरण उपलब्ध</option>
+          <option value="no">मुख्य आवरण नहीं</option>
+        </select>
+      </div>
       <div class="relative min-w-[180px]"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('sort', 17)}</span>
         <select id="mb-sort" class="input pl-11">
           <option value="latest">क्रम: नवीनतम पहले</option>
@@ -81,14 +88,22 @@ PANELS.managebooks = async (el) => {
     const libId = document.getElementById('mb-library').value
     const catEl = document.getElementById('mb-category')
     const catId = catEl ? catEl.value : 'all'
+    const coverEl = document.getElementById('mb-cover')
+    const hasCover = coverEl ? coverEl.value : 'all'
     const sortBy = document.getElementById('mb-sort').value
     const params = []
     if (q) params.push('q=' + encodeURIComponent(q))
     if (libId && libId !== 'all') params.push('library_id=' + encodeURIComponent(libId))
     if (catId && catId !== 'all') params.push('category=' + encodeURIComponent(catId))
+    if (hasCover && hasCover !== 'all') params.push('has_cover=' + encodeURIComponent(hasCover))
     const { books } = await api('/api/books' + (params.length ? '?' + params.join('&') : ''))
+    const filteredBooks = hasCover === 'yes'
+      ? books.filter((b) => Boolean(b.cover_image && String(b.cover_image).trim()))
+      : hasCover === 'no'
+        ? books.filter((b) => !(b.cover_image && String(b.cover_image).trim()))
+        : books
     
-    const sortedBooks = sortBooksList(books, sortBy)
+    const sortedBooks = sortBooksList(filteredBooks, sortBy)
     window._mbBooks = sortedBooks
     // Drop selections that are no longer visible in the current filter/search
     const visibleIds = new Set(sortedBooks.map((b) => b.id))
@@ -157,6 +172,7 @@ PANELS.managebooks = async (el) => {
   document.getElementById('mb-search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { currentPage = 1; load() }, 300) })
   document.getElementById('mb-library').addEventListener('change', () => { currentPage = 1; load() })
   const mbCat = document.getElementById('mb-category'); if (mbCat) mbCat.addEventListener('change', () => { currentPage = 1; load() })
+  const mbCover = document.getElementById('mb-cover'); if (mbCover) mbCover.addEventListener('change', () => { currentPage = 1; load() })
   document.getElementById('mb-sort').addEventListener('change', () => { currentPage = 1; load() })
   const psInput = document.getElementById('mb-pagesize')
   if (psInput) {

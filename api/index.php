@@ -229,6 +229,7 @@ try {
         $q = $_GET['q'] ?? '';
         $category = $_GET['category'] ?? '';
         $library_id = $_GET['library_id'] ?? '';
+        $has_cover = $_GET['has_cover'] ?? '';
         $sql = "
             SELECT b.*, l.name as library_name, l.code as library_code
             FROM books b
@@ -243,6 +244,11 @@ try {
         if ($library_id && $library_id !== 'all') {
             $sql .= " AND b.library_id = ?";
             $params[] = $library_id;
+        }
+        if ($has_cover === 'yes') {
+            $sql .= " AND b.cover_image IS NOT NULL AND TRIM(b.cover_image) != ''";
+        } elseif ($has_cover === 'no') {
+            $sql .= " AND (b.cover_image IS NULL OR TRIM(b.cover_image) = '')";
         }
         if (trim($q) !== '') {
             $tokens = array_slice(preg_split('/\s+/', trim($q)), 0, 5);
